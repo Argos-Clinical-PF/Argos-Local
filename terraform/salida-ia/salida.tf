@@ -121,7 +121,7 @@ resource "aws_iam_role_policy" "aplicacion" {
       ],
       [for exigir in [var.exigir_salida_aislada] : {
         Effect   = "Deny"
-        Action   = ["bedrock:InvokeModel*", "bedrock:StartAsyncInvoke"]
+        Action   = ["bedrock:InvokeModel*"]
         Resource = ["*"]
       } if exigir]
     )
