@@ -72,6 +72,10 @@ services:
       # El tope nunca puede quedar vacío: el backend no arranca con un valor no numérico.
       COPILOTO_MAX_TOKENS_RESPUESTA: ${COPILOTO_MAX_TOKENS_RESPUESTA:-1600}
       COPILOTO_MODELO_VERIFICACION: ${COPILOTO_MODELO_VERIFICACION:-}
+      # Límites de consumo: consultas al Copiloto por profesional y minuto, y llamadas simultáneas
+      # a la IA por instancia del backend (al superarse, 429 con Retry-After).
+      COPILOTO_MAX_CONSULTAS_POR_MINUTO: ${COPILOTO_MAX_CONSULTAS_POR_MINUTO:-10}
+      ARGOS_IA_MAX_LLAMADAS_SIMULTANEAS: ${ARGOS_IA_MAX_LLAMADAS_SIMULTANEAS:-8}
       ENCRYPTION_KEY: ${ENCRYPTION_KEY:-}
       RECORDINGS_ENABLED: ${RECORDINGS_ENABLED:-false}
       RECORDINGS_BUCKET: ${RECORDINGS_BUCKET:-}
