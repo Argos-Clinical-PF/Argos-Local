@@ -68,6 +68,10 @@ services:
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-claude-sonnet-5}
       COPILOTO_AGENTE_HABILITADO: ${COPILOTO_AGENTE_HABILITADO:-true}
+      # Tope de la respuesta del agente y modelo de la verificación. Vacío = mismo modelo del agente.
+      # El tope nunca puede quedar vacío: el backend no arranca con un valor no numérico.
+      COPILOTO_MAX_TOKENS_RESPUESTA: ${COPILOTO_MAX_TOKENS_RESPUESTA:-1600}
+      COPILOTO_MODELO_VERIFICACION: ${COPILOTO_MODELO_VERIFICACION:-}
       ENCRYPTION_KEY: ${ENCRYPTION_KEY:-}
       RECORDINGS_ENABLED: ${RECORDINGS_ENABLED:-false}
       RECORDINGS_BUCKET: ${RECORDINGS_BUCKET:-}
