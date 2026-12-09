@@ -141,6 +141,8 @@ Y estas banderas y modelos, con su valor en producción al 2026-10-31:
 | `diarizacion-enabled` | `true` |
 | `emociones-rastreo-habilitado` | `true` |
 
+El compose de producción fija `ARGOS_TEMAS_PROVIDER=CLAUDE`: los temas de cada sesión salen del modelo de `ia-bedrock-modelo-temas` por la salida aislada cuando el paciente autorizó la IA externa y la transcripción. Sin esa autorización, o si el modelo no responde, se usa el extractor local. Para volver al extractor local, cambiar ese valor a `LOCAL` en `docker-compose.prod.yml` y desplegar.
+
 Nunca guardar estos valores en GitHub, archivos versionados ni salidas de CI.
 
 ### Credenciales de Producción de Mercado Pago
