@@ -13,6 +13,8 @@ from botocore.config import Config
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 MAX_BYTES = 256_000
+MAX_TOKENS = 4000
+MAX_TOKENS_PENSAMIENTO = 16000
 VERSION_ANTHROPIC = "bedrock-2023-05-31"
 CAMPOS = {"max_tokens", "system", "messages", "output_config", "tools", "tool_choice", "thinking"}
 PERFILES = {"clinica": "MODELO_CLINICA", "temas": "MODELO_TEMAS"}
@@ -26,6 +28,8 @@ CAMPOS_BLOQUE = {
     "text": {"type", "text", "cache_control"},
     "tool_result": {"type", "tool_use_id", "content", "is_error", "cache_control"},
     "tool_use": {"type", "id", "name", "input", "cache_control"},
+    "thinking": {"type", "thinking", "signature"},
+    "redacted_thinking": {"type", "data"},
 }
 DIRECTOS = re.compile(
     r"[\w.%+-]+@[\w.-]+\.[A-Za-z]{2,}"
@@ -65,6 +69,10 @@ def bloque_permitido(bloque, tipos):
     if tipo == "tool_use":
         return (isinstance(bloque.get("id"), str) and isinstance(bloque.get("name"), str)
                 and isinstance(bloque.get("input"), dict))
+    if tipo == "thinking":
+        return isinstance(bloque.get("thinking"), str) and isinstance(bloque.get("signature"), str)
+    if tipo == "redacted_thinking":
+        return isinstance(bloque.get("data"), str)
     return isinstance(bloque.get("tool_use_id"), str) and isinstance(bloque.get("content"), str)
 
 
@@ -74,9 +82,22 @@ def mensaje_permitido(mensaje):
     rol, contenido = mensaje["role"], mensaje["content"]
     if rol not in ("user", "assistant"):
         return False
-    tipos = {"text", "tool_use"} if rol == "assistant" else {"text", "tool_result"}
+    tipos = {"text", "tool_use", "thinking", "redacted_thinking"} if rol == "assistant" else {"text", "tool_result"}
     return isinstance(contenido, str) or (isinstance(contenido, list)
                                           and all(bloque_permitido(bloque, tipos) for bloque in contenido))
+
+
+def con_pensamiento(cuerpo):
+    pensamiento = cuerpo.get("thinking")
+    return isinstance(pensamiento, dict) and pensamiento.get("type") in ("adaptive", "enabled")
+
+
+def sin_firmas(cuerpo):
+    # Las firmas del pensamiento son base64 opaco del proveedor: el detector las tomaría por un dato codificado.
+    mensajes = [{**mensaje, "content": [{campo: valor for campo, valor in bloque.items()
+                                         if campo not in ("signature", "data")} for bloque in mensaje["content"]]}
+                if isinstance(mensaje["content"], list) else mensaje for mensaje in cuerpo["messages"]]
+    return {**cuerpo, "messages": mensajes}
 
 
 def uuid_canonico(valor):
@@ -116,7 +137,8 @@ def armar_solicitud(evento):
     if not isinstance(cuerpo, dict) or set(cuerpo) - CAMPOS:
         return None, rechazo("SOLICITUD_INVALIDA", 400)
     max_tokens = cuerpo.get("max_tokens")
-    if (type(max_tokens) is not int or not 1 <= max_tokens <= 4000
+    tope = MAX_TOKENS_PENSAMIENTO if con_pensamiento(cuerpo) else MAX_TOKENS
+    if (type(max_tokens) is not int or not 1 <= max_tokens <= tope
             or not isinstance(cuerpo.get("system"), list)
             or not isinstance(cuerpo.get("messages"), list) or not cuerpo["messages"]
             or not all(bloque_permitido(b, {"text"}) for b in cuerpo["system"])
@@ -130,7 +152,7 @@ def armar_solicitud(evento):
             return None, rechazo("CONTEXTO_EXTENSO", 413)
         # El backend ya redacta el contenido clínico. Esta comprobación independiente corta
         # envíos con identificadores directos reconocibles y deja al backend conservar las citas.
-        if hay_identificadores(cuerpo):
+        if hay_identificadores(sin_firmas(cuerpo)):
             return None, rechazo("IDENTIFICADOR_DETECTADO", 422)
     except (RecursionError, UnicodeError, ValueError):
         return None, rechazo("SOLICITUD_INVALIDA", 400)
