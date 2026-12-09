@@ -88,7 +88,7 @@ cp "$DEPLOY" "$RAIZ/scripts/refresh-ip-certificate.sh" "$RAIZ/docker-compose.pro
 mkdir -p "$TMP/ia-valida"
 printf 'BEDROCK' > "$TMP/ia-valida/ia-proveedor"
 printf 'us.anthropic.claude-sonnet-4-6' > "$TMP/ia-valida/ia-bedrock-modelo-nota"
-printf 'us.anthropic.claude-sonnet-4-5-20250929-v1:0' > "$TMP/ia-valida/ia-bedrock-modelo-temas"
+printf 'us.anthropic.claude-sonnet-4-6' > "$TMP/ia-valida/ia-bedrock-modelo-temas"
 
 correr_deploy() {
   rm -rf "$TMP/llamadas" "$TMP/paso-el-gate" "$TMP/aplicado-antes-de-aws" "$TMP/salida" "$TMP/app"
@@ -173,7 +173,7 @@ cancela_sin_tocar() {
 }
 
 NOTA=us.anthropic.claude-sonnet-4-6
-TEMAS=us.anthropic.claude-sonnet-4-5-20250929-v1:0
+TEMAS=us.anthropic.claude-sonnet-4-6
 
 parametros ia-bedrock-modelo-nota "$NOTA" ia-bedrock-modelo-temas "$TEMAS"
 correr_deploy PARAMETROS="$TMP/ssm"

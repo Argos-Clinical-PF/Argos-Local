@@ -9,16 +9,16 @@ locals {
   arn_salida       = "arn:aws:lambda:${local.region}:${local.cuenta}:function:${local.nombre}:${local.alias_produccion}"
   modelos = {
     MODELO_CLINICA = "anthropic.claude-sonnet-4-6"
-    MODELO_TEMAS   = "anthropic.claude-sonnet-4-5-20250929-v1:0"
+    MODELO_TEMAS   = "anthropic.claude-sonnet-4-6"
   }
   regiones_destino = ["us-east-1", "us-east-2", "us-west-2"]
   perfiles         = { for perfil, modelo in local.modelos : perfil => "us.${modelo}" }
-  modelos_iam = concat(
+  modelos_iam = distinct(concat(
     [for perfil in values(local.perfiles) : "arn:aws:bedrock:${local.region}:${local.cuenta}:inference-profile/${perfil}"],
     flatten([for modelo in values(local.modelos) : [
       for region in local.regiones_destino : "arn:aws:bedrock:${region}::foundation-model/${modelo}"
     ]])
-  )
+  ))
 }
 
 data "archive_file" "salida" {

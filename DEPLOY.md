@@ -135,7 +135,7 @@ Y estas banderas y modelos, con su valor en producción al 2026-10-31:
 |---|---|
 | `ia-proveedor` | `BEDROCK` |
 | `ia-bedrock-modelo-nota` | `us.anthropic.claude-sonnet-4-6` |
-| `ia-bedrock-modelo-temas` | `us.anthropic.claude-sonnet-4-5-20250929-v1:0` |
+| `ia-bedrock-modelo-temas` | `us.anthropic.claude-sonnet-4-6` (antes Sonnet 4.5, que pasó a Legacy y Bedrock ya no deja invocar) |
 | `whisper-model` | `small` |
 | `whisper-refinement-model` | `large-v3-turbo` |
 | `diarizacion-enabled` | `true` |
@@ -810,6 +810,6 @@ modelos en S3.
 
 La síntesis nueva se activa con `/argos/mvp/copiloto-agente-habilitado=true` después de la aceptación local y del frontend compatible. Si falta el parámetro o no puede leerse, el despliegue deja esa síntesis apagada; ayuda, agenda y datos operativos siguen funcionando. `false` permite desactivarla en el siguiente deploy sin cambiar el modelo ni los permisos. No editar `.env` a mano: se regenera.
 
-El script exige el perfil de nota `us.anthropic.claude-sonnet-4-6` y el de temas `us.anthropic.claude-sonnet-4-5-20250929-v1:0`, coherentes con la lista IAM de Terraform. Un cambio de modelo requiere revisar ambos lugares y los destinos del perfil. No hay fallback a la API pública.
+El script exige el perfil `us.anthropic.claude-sonnet-4-6` para la nota y para los temas, coherente con la lista IAM de Terraform. Con el mismo modelo en los dos perfiles, el backend elige el perfil de la salida aislada por el propósito de la llamada. Un cambio de modelo requiere revisar ambos lugares y los destinos del perfil. No hay fallback a la API pública.
 
 La preparación local de noviembre incluyó un plan dirigido a `aws_iam_role_policy.ec2_bedrock`: 0 altas, 1 actualización, 0 bajas. No se aplicó. En la promoción se debe regenerar/revisar el plan, aplicar con autorización y probar la invocación con el rol de EC2; el piloto con credenciales personales no sustituye esa comprobación. No aplicar el resto de un plan con drift para entregar este permiso.

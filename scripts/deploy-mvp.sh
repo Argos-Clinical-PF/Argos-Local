@@ -113,7 +113,7 @@ if [ "$MODELO_NOTA" != "us.anthropic.claude-sonnet-4-6" ]; then
 fi
 MODELO_TEMAS="$(get_parameter ia-bedrock-modelo-temas)" \
   || { echo "Despliegue cancelado: no se pudo leer $PARAM_PREFIX/ia-bedrock-modelo-temas."; exit 78; }
-if [ "$MODELO_TEMAS" != "us.anthropic.claude-sonnet-4-5-20250929-v1:0" ]; then
+if [ "$MODELO_TEMAS" != "us.anthropic.claude-sonnet-4-6" ]; then
   echo "Despliegue cancelado: $PARAM_PREFIX/ia-bedrock-modelo-temas no coincide con el perfil de temas permitido en IAM."
   exit 78
 fi
