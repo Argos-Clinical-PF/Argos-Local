@@ -25,4 +25,6 @@ Desplegar el backend y configurar los parámetros de firma. Activar `/argos/mvp/
 
 Después de la aceptación del canario, usar el alcance explícito `todos` y comprobar los flujos. Aplicar el segundo plan con `exigir_salida_aislada=true` y probar que el rol de la app recibe denegación al invocar Bedrock en forma directa.
 
+El 20 de noviembre de 2026 se activó el alcance general y se aplicó el corte aprobado de IAM, con 0 altas, 1 actualización y 0 bajas. El plan posterior quedó sin diferencias. La prueba ejecutada desde el rol real `argos-ec2-role` confirmó la denegación de Bedrock directo y de la clave privada de firma. El Copiloto siguió respondiendo mediante la Lambda, con tres fuentes de un expediente ficticio. La generación automática de Nota Clínica y Evolución había pasado el canario previo. El valor predeterminado `exigir_salida_aislada=true` conserva este corte en los planes siguientes.
+
 Durante el canario se puede revertir la activación con `ia-salida-aislada=false` y un nuevo despliegue. Después del corte IAM, mantener el bloqueo directo mientras se corrige o revierte el alias de la Lambda a una versión compatible.

@@ -135,11 +135,13 @@ Y estas banderas y modelos, con su valor en producción al 2026-10-31:
 |---|---|
 | `ia-proveedor` | `BEDROCK` |
 | `ia-bedrock-modelo-nota` | `us.anthropic.claude-sonnet-4-6` |
-| `ia-bedrock-modelo-temas` | `us.anthropic.claude-sonnet-4-5-20250929-v1:0` |
+| `ia-bedrock-modelo-temas` | `us.anthropic.claude-sonnet-4-6` (antes Sonnet 4.5, que pasó a Legacy y Bedrock ya no deja invocar) |
 | `whisper-model` | `small` |
 | `whisper-refinement-model` | `large-v3-turbo` |
 | `diarizacion-enabled` | `true` |
 | `emociones-rastreo-habilitado` | `true` |
+
+El compose de producción fija `ARGOS_TEMAS_PROVIDER=CLAUDE`: los temas de cada sesión salen del modelo de `ia-bedrock-modelo-temas` por la salida aislada cuando el paciente autorizó la IA externa y la transcripción. Sin esa autorización, o si el modelo no responde, se usa el extractor local. Para volver al extractor local, cambiar ese valor a `LOCAL` en `docker-compose.prod.yml` y desplegar.
 
 Nunca guardar estos valores en GitHub, archivos versionados ni salidas de CI.
 
@@ -810,6 +812,8 @@ modelos en S3.
 
 La síntesis nueva se activa con `/argos/mvp/copiloto-agente-habilitado=true` después de la aceptación local y del frontend compatible. Si falta el parámetro o no puede leerse, el despliegue deja esa síntesis apagada; ayuda, agenda y datos operativos siguen funcionando. `false` permite desactivarla en el siguiente deploy sin cambiar el modelo ni los permisos. No editar `.env` a mano: se regenera.
 
-El script exige el perfil de nota `us.anthropic.claude-sonnet-4-6` y el de temas `us.anthropic.claude-sonnet-4-5-20250929-v1:0`, coherentes con la lista IAM de Terraform. Un cambio de modelo requiere revisar ambos lugares y los destinos del perfil. No hay fallback a la API pública.
+El script exige el perfil `us.anthropic.claude-sonnet-4-6` para la nota y para los temas, coherente con la lista IAM de Terraform. Con el mismo modelo en los dos perfiles, el backend elige el perfil de la salida aislada por el propósito de la llamada. Un cambio de modelo requiere revisar ambos lugares y los destinos del perfil. No hay fallback a la API pública.
+
+El modo del Copiloto sale de `/argos/mvp/copiloto-modo` (`CLASICO` sin el parámetro, o `RAZONAMIENTO`, ADR-047) y de `/argos/mvp/copiloto-modo-profesionales` (UUIDs separados por coma o `todos`; sin el parámetro, todos). Con la salida aislada, `RAZONAMIENTO` exige además `/argos/mvp/ia-salida-admite-razonamiento=true`, que se carga recién después de aplicar `terraform/salida-ia` con la Lambda que acepta los bloques de pensamiento y hasta 16.000 tokens de respuesta. Completan la configuración `/argos/mvp/copiloto-edicion-ampliada` y `/argos/mvp/copiloto-patrones-a-pedido` (`true` o `false`; `false` sin el parámetro) y `/argos/mvp/copiloto-espera-sincrona-segundos` (de 1 a 60; 20 sin el parámetro). Un valor inválido o un error de lectura cancela el despliegue antes de reemplazar el bundle. Para volver atrás: `copiloto-modo=CLASICO` y un deploy del bundle.
 
 La preparación local de noviembre incluyó un plan dirigido a `aws_iam_role_policy.ec2_bedrock`: 0 altas, 1 actualización, 0 bajas. No se aplicó. En la promoción se debe regenerar/revisar el plan, aplicar con autorización y probar la invocación con el rol de EC2; el piloto con credenciales personales no sustituye esa comprobación. No aplicar el resto de un plan con drift para entregar este permiso.

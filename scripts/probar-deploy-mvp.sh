@@ -88,7 +88,7 @@ cp "$DEPLOY" "$RAIZ/scripts/refresh-ip-certificate.sh" "$RAIZ/docker-compose.pro
 mkdir -p "$TMP/ia-valida"
 printf 'BEDROCK' > "$TMP/ia-valida/ia-proveedor"
 printf 'us.anthropic.claude-sonnet-4-6' > "$TMP/ia-valida/ia-bedrock-modelo-nota"
-printf 'us.anthropic.claude-sonnet-4-5-20250929-v1:0' > "$TMP/ia-valida/ia-bedrock-modelo-temas"
+printf 'us.anthropic.claude-sonnet-4-6' > "$TMP/ia-valida/ia-bedrock-modelo-temas"
 
 correr_deploy() {
   rm -rf "$TMP/llamadas" "$TMP/paso-el-gate" "$TMP/aplicado-antes-de-aws" "$TMP/salida" "$TMP/app"
@@ -173,7 +173,7 @@ cancela_sin_tocar() {
 }
 
 NOTA=us.anthropic.claude-sonnet-4-6
-TEMAS=us.anthropic.claude-sonnet-4-5-20250929-v1:0
+TEMAS=us.anthropic.claude-sonnet-4-6
 
 parametros ia-bedrock-modelo-nota "$NOTA" ia-bedrock-modelo-temas "$TEMAS"
 correr_deploy PARAMETROS="$TMP/ssm"
@@ -248,6 +248,47 @@ correr_deploy PARAMETROS="$TMP/ssm"
 afirmar "la activación y la clave llegan al backend" env_contiene 'ARGOS_IA_SALIDA_AISLADA=true'
 afirmar "la clave pública se publica en el entorno" env_contiene "ARGOS_IA_AUTORIZADOR_CLAVE_PUBLICA=$CLAVE_AUTORIZADOR_FICTICIA"
 afirmar "el alcance del canario se conserva" env_contiene 'ARGOS_IA_SALIDA_PROFESIONALES=11111111-1111-4111-8111-111111111111'
+
+echo "== Modo del Copiloto"
+parametros ia-proveedor BEDROCK ia-bedrock-modelo-nota "$NOTA" ia-bedrock-modelo-temas "$TEMAS"
+correr_deploy PARAMETROS="$TMP/ssm"
+afirmar "sin parámetros el Copiloto queda en CLASICO" env_contiene 'COPILOTO_MODO=CLASICO'
+afirmar "sin parámetros el modo aplica a todos" env_contiene 'COPILOTO_MODO_PROFESIONALES='
+afirmar "sin parámetros la edición ampliada queda apagada" env_contiene 'COPILOTO_EDICION_AMPLIADA=false'
+afirmar "sin parámetros los patrones a pedido quedan apagados" env_contiene 'COPILOTO_PATRONES_A_PEDIDO=false'
+afirmar "sin parámetros la espera síncrona es de 20 s" env_contiene 'ARGOS_COPILOTO_ESPERASINCRONASEGUNDOS=20'
+afirmar "sin parámetros la salida no declara admitir RAZONAMIENTO" env_contiene 'ARGOS_IA_SALIDA_ADMITE_RAZONAMIENTO=false'
+correr_deploy PARAMETROS="$TMP/ssm" SSM_FALLA=copiloto-modo
+afirmar "si falla SSM conserva el modo vigente" cancela_sin_tocar 'no se pudo leer /argos/mvp/copiloto-modo\.'
+for invalido in "copiloto-modo RAZONADO" "copiloto-espera-sincrona-segundos 0" "copiloto-espera-sincrona-segundos 61" \
+    "copiloto-edicion-ampliada si" "copiloto-patrones-a-pedido 1" "copiloto-modo-profesionales abc" \
+    "ia-salida-admite-razonamiento quizas"; do
+  read -r clave valor <<< "$invalido"
+  parametros ia-proveedor BEDROCK ia-bedrock-modelo-nota "$NOTA" ia-bedrock-modelo-temas "$TEMAS" "$clave" "$valor"
+  correr_deploy PARAMETROS="$TMP/ssm"
+  afirmar "un valor inválido ($invalido) cancela sin tocar la app" cancela_sin_tocar 'configuración inválida del Copiloto\.'
+done
+parametros ia-proveedor BEDROCK ia-bedrock-modelo-nota "$NOTA" ia-bedrock-modelo-temas "$TEMAS" \
+  ia-salida-aislada true ia-autorizador-clave-publica "$CLAVE_AUTORIZADOR_FICTICIA" ia-salida-profesionales todos \
+  copiloto-modo RAZONAMIENTO
+correr_deploy PARAMETROS="$TMP/ssm"
+afirmar "RAZONAMIENTO sobre la salida aislada exige que la salida lo admita" \
+  cancela_sin_tocar 'el modo RAZONAMIENTO requiere ia-salida-admite-razonamiento=true con la salida aislada\.'
+printf 'true' > "$TMP/ssm/ia-salida-admite-razonamiento"
+printf 'true' > "$TMP/ssm/copiloto-edicion-ampliada"
+printf 'true' > "$TMP/ssm/copiloto-patrones-a-pedido"
+printf '2' > "$TMP/ssm/copiloto-espera-sincrona-segundos"
+printf '11111111-1111-4111-8111-111111111111' > "$TMP/ssm/copiloto-modo-profesionales"
+correr_deploy PARAMETROS="$TMP/ssm"
+afirmar "con la salida que lo admite despliega RAZONAMIENTO" env_contiene 'COPILOTO_MODO=RAZONAMIENTO'
+afirmar "la salida declara que admite RAZONAMIENTO" env_contiene 'ARGOS_IA_SALIDA_ADMITE_RAZONAMIENTO=true'
+afirmar "el alcance del modo llega al backend" env_contiene 'COPILOTO_MODO_PROFESIONALES=11111111-1111-4111-8111-111111111111'
+afirmar "la edición ampliada llega al backend" env_contiene 'COPILOTO_EDICION_AMPLIADA=true'
+afirmar "los patrones a pedido llegan al backend" env_contiene 'COPILOTO_PATRONES_A_PEDIDO=true'
+afirmar "la espera síncrona configurada llega al backend" env_contiene 'ARGOS_COPILOTO_ESPERASINCRONASEGUNDOS=2'
+printf 'todos' > "$TMP/ssm/copiloto-modo-profesionales"
+correr_deploy PARAMETROS="$TMP/ssm"
+afirmar "todos deja el modo para todos los profesionales" env_contiene 'COPILOTO_MODO_PROFESIONALES='
 
 echo "== Clave del índice de correo del portal"
 parametros ia-proveedor BEDROCK ia-bedrock-modelo-nota "$NOTA" ia-bedrock-modelo-temas "$TEMAS"

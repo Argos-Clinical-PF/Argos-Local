@@ -105,6 +105,31 @@ case "$IA_SALIDA_AISLADA" in
     exit 78
     ;;
 esac
+COPILOTO_MODO="$(get_parameter_config copiloto-modo)"
+COPILOTO_MODO="${COPILOTO_MODO:-CLASICO}"
+COPILOTO_MODO_PROFESIONALES="$(get_parameter_config copiloto-modo-profesionales)"
+[ "$COPILOTO_MODO_PROFESIONALES" = "todos" ] && COPILOTO_MODO_PROFESIONALES=""
+COPILOTO_EDICION_AMPLIADA="$(get_parameter_config copiloto-edicion-ampliada)"
+COPILOTO_EDICION_AMPLIADA="${COPILOTO_EDICION_AMPLIADA:-false}"
+COPILOTO_PATRONES_A_PEDIDO="$(get_parameter_config copiloto-patrones-a-pedido)"
+COPILOTO_PATRONES_A_PEDIDO="${COPILOTO_PATRONES_A_PEDIDO:-false}"
+COPILOTO_ESPERA_SINCRONA="$(get_parameter_config copiloto-espera-sincrona-segundos)"
+COPILOTO_ESPERA_SINCRONA="${COPILOTO_ESPERA_SINCRONA:-20}"
+IA_SALIDA_ADMITE_RAZONAMIENTO="$(get_parameter_config ia-salida-admite-razonamiento)"
+IA_SALIDA_ADMITE_RAZONAMIENTO="${IA_SALIDA_ADMITE_RAZONAMIENTO:-false}"
+if [[ ! "$COPILOTO_MODO" =~ ^(CLASICO|RAZONAMIENTO)$
+      || ! "$COPILOTO_MODO_PROFESIONALES" =~ ^([0-9a-f-]{36}(,[0-9a-f-]{36})*)?$
+      || ! "$COPILOTO_EDICION_AMPLIADA" =~ ^(true|false)$
+      || ! "$COPILOTO_PATRONES_A_PEDIDO" =~ ^(true|false)$
+      || ! "$COPILOTO_ESPERA_SINCRONA" =~ ^([1-9]|[1-5][0-9]|60)$
+      || ! "$IA_SALIDA_ADMITE_RAZONAMIENTO" =~ ^(true|false)$ ]]; then
+  echo "Despliegue cancelado: configuración inválida del Copiloto."
+  exit 78
+fi
+if [[ "$COPILOTO_MODO" = RAZONAMIENTO && "$IA_SALIDA_AISLADA" = true && "$IA_SALIDA_ADMITE_RAZONAMIENTO" != true ]]; then
+  echo "Despliegue cancelado: el modo RAZONAMIENTO requiere ia-salida-admite-razonamiento=true con la salida aislada."
+  exit 78
+fi
 MODELO_NOTA="$(get_parameter ia-bedrock-modelo-nota)" \
   || { echo "Despliegue cancelado: no se pudo leer $PARAM_PREFIX/ia-bedrock-modelo-nota."; exit 78; }
 if [ "$MODELO_NOTA" != "us.anthropic.claude-sonnet-4-6" ]; then
@@ -113,7 +138,7 @@ if [ "$MODELO_NOTA" != "us.anthropic.claude-sonnet-4-6" ]; then
 fi
 MODELO_TEMAS="$(get_parameter ia-bedrock-modelo-temas)" \
   || { echo "Despliegue cancelado: no se pudo leer $PARAM_PREFIX/ia-bedrock-modelo-temas."; exit 78; }
-if [ "$MODELO_TEMAS" != "us.anthropic.claude-sonnet-4-5-20250929-v1:0" ]; then
+if [ "$MODELO_TEMAS" != "us.anthropic.claude-sonnet-4-6" ]; then
   echo "Despliegue cancelado: $PARAM_PREFIX/ia-bedrock-modelo-temas no coincide con el perfil de temas permitido en IAM."
   exit 78
 fi
@@ -272,6 +297,12 @@ umask 077
   printf 'ARGOS_IA_SALIDA_AISLADA=%s\n' "$IA_SALIDA_AISLADA"
   printf 'ARGOS_IA_SALIDA_PROFESIONALES=%s\n' "$IA_SALIDA_PROFESIONALES"
   printf 'ARGOS_IA_AUTORIZADOR_CLAVE_PUBLICA=%s\n' "$IA_AUTORIZADOR_CLAVE_PUBLICA"
+  printf 'ARGOS_IA_SALIDA_ADMITE_RAZONAMIENTO=%s\n' "$IA_SALIDA_ADMITE_RAZONAMIENTO"
+  printf 'COPILOTO_MODO=%s\n' "$COPILOTO_MODO"
+  printf 'COPILOTO_MODO_PROFESIONALES=%s\n' "$COPILOTO_MODO_PROFESIONALES"
+  printf 'COPILOTO_EDICION_AMPLIADA=%s\n' "$COPILOTO_EDICION_AMPLIADA"
+  printf 'COPILOTO_PATRONES_A_PEDIDO=%s\n' "$COPILOTO_PATRONES_A_PEDIDO"
+  printf 'ARGOS_COPILOTO_ESPERASINCRONASEGUNDOS=%s\n' "$COPILOTO_ESPERA_SINCRONA"
   printf 'ANTHROPIC_MODEL=%s\n' "$MODELO_NOTA"
   printf 'ANTHROPIC_TOPICS_MODEL=%s\n' "$MODELO_TEMAS"
   printf 'PORTAL_EMAIL_INDEX_KEY=%s\n' "$PORTAL_EMAIL_INDEX_KEY"

@@ -100,6 +100,53 @@ class SalidaIATest(unittest.TestCase):
         self.assertEqual(self.probar(evento)["codigo"], "SOLICITUD_INVALIDA")
         self.cliente.invoke_model.assert_called_once()
 
+    def turno_de_razonamiento(self):
+        evento = copy.deepcopy(self.evento)
+        evento["contexto"] = {"proposito": "COPILOTO_PACIENTE", "profesional": "0a87cac4-6f66-4f51-a219-125f01acc3a8",
+                              "paciente": "ab87cac4-6f66-4f51-a219-125f01acc3a8"}
+        evento["cuerpo"].update({"max_tokens": 12000, "thinking": {"type": "adaptive", "display": "omitted"},
+                                 "output_config": {"effort": "medium"}})
+        evento["cuerpo"]["messages"] += [
+            {"role": "assistant", "content": [
+                {"type": "thinking", "thinking": "", "signature": "Eq" + "A" * 400 + "=="},
+                {"type": "redacted_thinking", "data": "Rd" + "B" * 300},
+                {"type": "tool_use", "name": "leer_sesion", "id": "toolu_1", "input": {"sesion": "S1"}},
+            ]},
+            {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "toolu_1", "content": "evidencia [F2]"}]},
+        ]
+        return evento
+
+    def test_admite_el_turno_de_razonamiento_con_pensamiento_y_firma(self):
+        evento = self.turno_de_razonamiento()
+        self.assertEqual(self.probar(evento)["codigo"], "OK")
+        cuerpo = json.loads(self.cliente.invoke_model.call_args.kwargs["body"])
+        self.assertEqual(cuerpo["messages"], evento["cuerpo"]["messages"])
+        self.assertEqual(cuerpo["thinking"], {"type": "adaptive", "display": "omitted"})
+
+    def test_el_tope_ampliado_solo_vale_con_pensamiento_y_el_bloque_respeta_su_forma(self):
+        sin_pensamiento = self.turno_de_razonamiento()
+        sin_pensamiento["cuerpo"]["thinking"] = {"type": "disabled"}
+        excedido = self.turno_de_razonamiento()
+        excedido["cuerpo"]["max_tokens"] = 16001
+        campo_extra = self.turno_de_razonamiento()
+        campo_extra["cuerpo"]["messages"][1]["content"][0]["cache_control"] = {"type": "ephemeral"}
+        en_el_usuario = self.turno_de_razonamiento()
+        en_el_usuario["cuerpo"]["messages"][0]["content"].append({"type": "thinking", "thinking": "", "signature": "x"})
+        firma_invalida = self.turno_de_razonamiento()
+        firma_invalida["cuerpo"]["messages"][1]["content"][0]["signature"] = None
+        for nombre, evento in (("sin_pensamiento", sin_pensamiento), ("excedido", excedido),
+                               ("campo_extra", campo_extra), ("en_el_usuario", en_el_usuario),
+                               ("firma_invalida", firma_invalida)):
+            with self.subTest(caso=nombre):
+                self.assertEqual(self.probar(evento)["codigo"], "SOLICITUD_INVALIDA")
+        self.cliente.invoke_model.assert_not_called()
+
+    def test_el_texto_del_pensamiento_sigue_pasando_por_el_detector(self):
+        evento = self.turno_de_razonamiento()
+        evento["cuerpo"]["messages"][1]["content"][0]["thinking"] = "escribirle a ejemplo@example.test"
+        self.assertEqual(self.probar(evento), {"codigo": "IDENTIFICADOR_DETECTADO", "estado": 422})
+        self.cliente.invoke_model.assert_not_called()
+
     def test_error_del_proveedor_no_repite_ni_devuelve_el_mensaje(self):
         self.cliente.invoke_model.side_effect = ClientError(
             {"Error": {"Code": "ThrottlingException", "Message": "texto sintético"}},
