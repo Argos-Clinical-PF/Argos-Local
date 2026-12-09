@@ -1040,12 +1040,10 @@ resource "aws_iam_role_policy" "ec2_bedrock" {
       Action = ["bedrock:InvokeModel"]
       # Perfiles SSM vigentes y destinos verificados en la cuenta ARGOS; sin modelos futuros implícitos.
       Resource = concat([
-        "arn:aws:bedrock:${var.region}:${data.aws_caller_identity.current.account_id}:inference-profile/us.anthropic.claude-sonnet-4-6",
-        "arn:aws:bedrock:${var.region}:${data.aws_caller_identity.current.account_id}:inference-profile/us.anthropic.claude-sonnet-4-5-20250929-v1:0"
-        ], flatten([for region in ["us-east-1", "us-east-2", "us-west-2"] : [
-          "arn:aws:bedrock:${region}::foundation-model/anthropic.claude-sonnet-4-6",
-          "arn:aws:bedrock:${region}::foundation-model/anthropic.claude-sonnet-4-5-20250929-v1:0"
-      ]]))
+        "arn:aws:bedrock:${var.region}:${data.aws_caller_identity.current.account_id}:inference-profile/us.anthropic.claude-sonnet-4-6"
+        ], [for region in ["us-east-1", "us-east-2", "us-west-2"] :
+        "arn:aws:bedrock:${region}::foundation-model/anthropic.claude-sonnet-4-6"
+      ])
     }]
   })
 }

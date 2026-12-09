@@ -38,6 +38,6 @@ provider "aws" {
 
 variable "exigir_salida_aislada" {
   type        = bool
-  default     = false
+  default     = true
   description = "Deniega la inferencia directa de la aplicacion tras validar la salida dedicada"
 }
