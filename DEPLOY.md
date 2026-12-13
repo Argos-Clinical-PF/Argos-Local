@@ -317,6 +317,20 @@ en `/cuadros` y vuelve sola a una foto por ventana. No cambiar la bandera con se
 sala que vuelve a la foto por ventana puede chocar con la numeración de una ventana que el rastreo
 cerró después.
 
+**Modo sin identidad (solo demostraciones).** Con el rastreo encendido, el parámetro opcional
+`emociones-rastreo-confirmacion` elige cómo se decide quién es el paciente. Sin él vale `AUTOMATICA`,
+el comportamiento de ADR-038. Con `SIN_IDENTIDAD` se siguen mandando los mismos cuadros, pero cada
+uno se clasifica sobre la cara de mayor confianza del detector, sin confirmar identidad, sin purgas
+y sin retener lecturas. Una sesión nunca se traba en `IDENTIDAD_SIN_CONFIRMAR`, pero **cualquier otra
+cara que entre en la cámara del paciente se registra como si fuera él**. Usarlo solo con una única
+persona frente a esa cámara y volver a `AUTOMATICA` después de la demostración:
+
+```bash
+aws ssm put-parameter --name /argos/mvp/emociones-rastreo-confirmacion \
+  --value SIN_IDENTIDAD --type String --overwrite   # o AUTOMATICA para volver
+# y volver a desplegar; rige para las sesiones que empiezan después
+```
+
 **Qué mirar.** Una línea INFO por ventana (sesión, número de ventana, cuadros recibidos y usados,
 motivo de abstención, traceId); nunca cajas, firmas ni huellas. El modo de carga (`NORMAL`,
 `CPU_COMPARTIDA`, `PROTECCION`) sale del `/health` del enrutador de modelos: con el host GPU
