@@ -221,6 +221,9 @@ services:
       # ventana como antes. Vacío en el piloto = todos los profesionales (UUIDs separados por coma).
       ARGOS_EMOCIONES_RASTREO_HABILITADO: ${ARGOS_EMOCIONES_RASTREO_HABILITADO:-false}
       ARGOS_EMOCIONES_RASTREO_PILOTO: ${ARGOS_EMOCIONES_RASTREO_PILOTO:-}
+      # AUTOMATICA confirma quién es el paciente; SIN_IDENTIDAD (solo demos con una única persona en
+      # cámara) lee la cara de mayor confianza de cada cuadro sin confirmar identidad.
+      ARGOS_EMOCIONES_RASTREO_CONFIRMACION: ${ARGOS_EMOCIONES_RASTREO_CONFIRMACION:-AUTOMATICA}
       AWS_REGION: ${AWS_REGION:-us-east-1}
       MERCADOPAGO_ACCESS_TOKEN: ${MERCADOPAGO_ACCESS_TOKEN:-}
       MERCADOPAGO_WEBHOOK_SECRET: ${MERCADOPAGO_WEBHOOK_SECRET:-}

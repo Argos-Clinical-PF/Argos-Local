@@ -231,6 +231,8 @@ ESPERA_ASIGNACION_HORAS="${ESPERA_ASIGNACION_HORAS:-24}"
 RASTREO_HABILITADO="$(get_parameter_optional emociones-rastreo-habilitado)"
 RASTREO_HABILITADO="${RASTREO_HABILITADO:-false}"
 RASTREO_PILOTO="$(get_parameter_optional emociones-rastreo-piloto)"
+RASTREO_CONFIRMACION="$(get_parameter_optional emociones-rastreo-confirmacion)"
+RASTREO_CONFIRMACION="${RASTREO_CONFIRMACION:-AUTOMATICA}"
 
 umask 077
 {
@@ -340,6 +342,9 @@ umask 077
   #   aws ssm put-parameter --name /argos/mvp/emociones-rastreo-habilitado --value true --type String --overwrite
   printf 'ARGOS_EMOCIONES_RASTREO_HABILITADO=%s\n' "$RASTREO_HABILITADO"
   printf 'ARGOS_EMOCIONES_RASTREO_PILOTO=%s\n' "$RASTREO_PILOTO"
+  # AUTOMATICA, o SIN_IDENTIDAD solo para demos con una única persona en cámara:
+  #   aws ssm put-parameter --name /argos/mvp/emociones-rastreo-confirmacion --value SIN_IDENTIDAD --type String --overwrite
+  printf 'ARGOS_EMOCIONES_RASTREO_CONFIRMACION=%s\n' "$RASTREO_CONFIRMACION"
   printf 'ARGOS_TOKENIZACION_PERFIL=%s\n' "$TOKENIZACION_PERFIL"
   printf 'ARGOS_TOKENIZACION_CLIENTE_COGNITO=%s\n' "$TOKENIZACION_COGNITO"
   printf 'ARGOS_TOKENIZACION_PROFESIONALES=%s\n' "$TOKENIZACION_PROFESIONALES"
